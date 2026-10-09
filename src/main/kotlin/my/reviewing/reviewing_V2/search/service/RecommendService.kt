@@ -91,8 +91,13 @@ class RecommendService(
             .content()
 
         val objectMapper = com.fasterxml.jackson.module.kotlin.jacksonObjectMapper()
+        val cleanedContent = rawContent?.trim()
+            ?.removePrefix("```json")
+            ?.removePrefix("```")
+            ?.removeSuffix("```")
+            ?.trim()
         val gptResponse = try {
-            objectMapper.readValue(rawContent, GptRecommendResponse::class.java)
+            objectMapper.readValue(cleanedContent, GptRecommendResponse::class.java)
         } catch (e: Exception) {
             return RecommendResponseDto(
                 intro = "추천 답변을 생성하지 못했습니다.",
