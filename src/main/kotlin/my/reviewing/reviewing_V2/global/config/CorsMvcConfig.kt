@@ -14,7 +14,7 @@ class CorsMvcConfig: WebMvcConfigurer {
 
         registry.addMapping("/**")
             .exposedHeaders("Set-Cookie")
-            .allowedOrigins("http://localhost:5173", "https://www.reviewing.kr");
+            .allowedOrigins("http://localhost:5173", "https://www.reviewing.kr", "https://api.reviewing.kr");
 
     }
 }
