@@ -38,10 +38,3 @@ spring:
 app:
   frontend-url: https://www.reviewing.kr
 
-cloud:
-  aws:
-    s3:
-      bucket: ${S3_BUCKET}
-      base-url: ${S3_BASE_URL}
-    region:
-      static: ap-northeast-2

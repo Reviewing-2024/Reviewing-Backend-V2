@@ -9,7 +9,7 @@ class AdminReviewResponseDto(
     val courseUrl: String,
     val memberName: String,
     val content: String,
-    val certificaton: String,
+    val certification: String,
     val createdAt: Instant,
     val rejectionReason: String?
 ) {
@@ -20,7 +20,7 @@ class AdminReviewResponseDto(
             courseUrl = review.course.url,
             memberName = review.member.name,
             content = review.content,
-            certificaton = review.certification,
+            certification = review.certification,
             createdAt = review.createdAt!!,
             rejectionReason = review.rejectionReason
         )
