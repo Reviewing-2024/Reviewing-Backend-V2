@@ -38,7 +38,11 @@ class AdminService(
         val review = reviewRepository.findById(reviewId).orElseThrow {
             BusinessException(ErrorCode.NOT_FOUND, "리뷰가 없습니다.")
         }
+        if (review.state == ReviewStateType.APPROVED) {
+            throw BusinessException(ErrorCode.CONFLICT, "이미 승인된 리뷰입니다.")
+        }
         review.state = ReviewStateType.APPROVED
+        courseRepository.incrementComments(review.course.id!!)
         courseRepository.updateRatingByAverage(review.course.id!!)
     }
 
@@ -47,8 +51,16 @@ class AdminService(
         val review = reviewRepository.findById(reviewId).orElseThrow{
             BusinessException(ErrorCode.NOT_FOUND, "리뷰가 없습니다.")
         }
+        if (review.state == ReviewStateType.REJECTED) {
+            throw BusinessException(ErrorCode.CONFLICT, "이미 거절된 리뷰입니다.")
+        }
+        val wasApproved = review.state == ReviewStateType.APPROVED
         review.state = ReviewStateType.REJECTED
         review.rejectionReason = reviewRejectRequestDto.rejectionReason
+        if (wasApproved) {
+            courseRepository.decrementComments(review.course.id!!)
+            courseRepository.updateRatingByAverage(review.course.id!!)
+        }
     }
 
 }
