@@ -85,7 +85,11 @@ class SearchService(
             )
         }
 
-        val total = response.hits().total()?.value() ?: 0L
+        val total = if (ids.size < size) {
+            page.toLong() * size + content.size
+        } else {
+            response.hits().total()?.value() ?: content.size.toLong()
+        }
         return PageImpl(content, PageRequest.of(page, size), total)
     }
 }
