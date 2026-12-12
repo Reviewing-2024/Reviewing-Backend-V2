@@ -71,6 +71,7 @@ class SecurityConfig(
                 .requestMatchers("/api/v1/members/me/**").authenticated()
 
                 // 리뷰 작성, 좋아요/싫어요
+                .requestMatchers(HttpMethod.GET, "/api/v1/reviews/*/check").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/v1/reviews/**").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/reviews/**").authenticated()
 
