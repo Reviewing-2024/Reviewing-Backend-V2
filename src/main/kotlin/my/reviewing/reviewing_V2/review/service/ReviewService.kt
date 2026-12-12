@@ -62,7 +62,6 @@ class ReviewService(
             certification = certificationPath
         )
         reviewRepository.save(review)
-        courseRepository.incrementComments(courseId)
         slackService.sendMessageToSlack(review)
     }
 
@@ -143,7 +142,10 @@ class ReviewService(
             throw BusinessException(ErrorCode.NOT_FOUND, "이미 삭제된 리뷰입니다.")
         }
         review.deletedAt = java.time.Instant.now()
-        courseRepository.decrementComments(review.course.id!!)
+        if (review.state == ReviewStateType.APPROVED) {
+            courseRepository.decrementComments(review.course.id!!)
+            courseRepository.updateRatingByAverage(review.course.id!!)
+        }
     }
 
     fun addLike(reviewId: Long, memberId: Long) {
@@ -155,6 +157,10 @@ class ReviewService(
         }
         val member = memberRepository.findById(memberId).orElseThrow {
             BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다.")
+        }
+        if (reviewLikeRepository.existsByReviewIdAndMemberIdAndType(reviewId, memberId, ReviewLikeType.DISLIKE)) {
+            reviewLikeRepository.deleteByReviewIdAndMemberIdAndType(reviewId, memberId, ReviewLikeType.DISLIKE)
+            reviewRepository.decrementDislikes(reviewId)
         }
         reviewLikeRepository.save(ReviewLike(review = review, member = member, type = ReviewLikeType.LIKE))
         reviewRepository.incrementLikes(reviewId)
@@ -177,6 +183,10 @@ class ReviewService(
         }
         val member = memberRepository.findById(memberId).orElseThrow {
             BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다.")
+        }
+        if (reviewLikeRepository.existsByReviewIdAndMemberIdAndType(reviewId, memberId, ReviewLikeType.LIKE)) {
+            reviewLikeRepository.deleteByReviewIdAndMemberIdAndType(reviewId, memberId, ReviewLikeType.LIKE)
+            reviewRepository.decrementLikes(reviewId)
         }
         reviewLikeRepository.save(ReviewLike(review = review, member = member, type = ReviewLikeType.DISLIKE))
         reviewRepository.incrementDislikes(reviewId)
