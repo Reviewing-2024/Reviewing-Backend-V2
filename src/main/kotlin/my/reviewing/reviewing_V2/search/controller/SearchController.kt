@@ -30,16 +30,23 @@ class SearchController(
     private val recommendService: RecommendService
 ) {
 
-    @Operation(summary = "강의 임베딩 생성")
+    @Operation(
+        summary = "강의 임베딩 생성",
+        description = "forceRebuild=true: 이미 인덱싱된 강의도 전체 재임베딩. 기본값=false(신규 강의만)"
+    )
     @PostMapping("/embeddings")
     fun createEmbeddings(
-        @RequestParam(required = false) jobId: String?
+        @RequestParam(required = false) jobId: String?,
+        @RequestParam(defaultValue = "false") forceRebuild: Boolean
     ): ResponseEntity<ApiResponse<Map<String, String>>> {
         val id = jobId ?: "courseEmbedding-${LocalDate.now()}"
-        crawlingService.runCrawlingJobAsync("courseEmbeddingJob", id)
+        crawlingService.runCrawlingJobAsync(
+            "courseEmbeddingJob", id,
+            mapOf("forceRebuild" to if (forceRebuild) 1L else 0L)
+        )
         return ResponseEntity.ok(ApiResponse.ok(mapOf(
             "jobId" to id,
-            "message" to "임베딩 생성이 시작되었습니다."
+            "message" to if (forceRebuild) "전체 재임베딩이 시작되었습니다." else "신규 강의 임베딩이 시작되었습니다."
         )))
     }
 

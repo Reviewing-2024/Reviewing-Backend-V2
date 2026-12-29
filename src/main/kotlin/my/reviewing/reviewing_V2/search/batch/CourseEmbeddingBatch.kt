@@ -9,12 +9,15 @@ import org.slf4j.LoggerFactory
 import org.springframework.ai.embedding.EmbeddingModel
 import org.springframework.batch.core.Job
 import org.springframework.batch.core.Step
+import org.springframework.batch.core.configuration.annotation.StepScope
 import org.springframework.batch.core.job.builder.JobBuilder
 import org.springframework.batch.core.repository.JobRepository
 import org.springframework.batch.core.step.builder.StepBuilder
+import org.springframework.batch.item.ItemProcessor
 import org.springframework.batch.item.ItemWriter
 import org.springframework.batch.item.database.JpaPagingItemReader
 import org.springframework.batch.item.database.builder.JpaPagingItemReaderBuilder
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.transaction.PlatformTransactionManager
@@ -43,13 +46,35 @@ class CourseEmbeddingBatch(
         return StepBuilder("courseEmbeddingStep", jobRepository)
             .chunk<Course, Course>(10, platformTransactionManager)
             .reader(courseEmbeddingReader())
+            .processor(courseEmbeddingProcessor(false))
             .writer(courseEmbeddingWriter())
             .faultTolerant()
             .retryLimit(3)
             .retry(Exception::class.java)
-            .skipLimit(100)
+            .skipLimit(10)
             .skip(Exception::class.java)
             .build()
+    }
+
+    /**
+     * 증분 처리: 이미 ES에 인덱싱된 강의는 건너뜀
+     * forceRebuild=true 이면 전체 재임베딩
+     */
+    @Bean
+    @StepScope
+    fun courseEmbeddingProcessor(
+        @Value("#{jobParameters['forceRebuild'] ?: 0}") forceRebuild: Long
+    ): ItemProcessor<Course, Course> {
+        return ItemProcessor { course ->
+            if (forceRebuild == 1L) return@ItemProcessor course
+            val exists = try {
+                elasticsearchClient.exists { it.index("courses").id(course.id.toString()) }.value()
+            } catch (e: Exception) {
+                log.warn("ES 존재 확인 실패, 처리 진행: courseId={}", course.id)
+                false
+            }
+            if (exists) null else course
+        }
     }
 
     @Bean

@@ -5,6 +5,8 @@ import my.reviewing.reviewing_V2.course.dto.CourseResponseDto
 import my.reviewing.reviewing_V2.course.repository.CourseWishRepository
 import my.reviewing.reviewing_V2.crawling.entity.Course
 import my.reviewing.reviewing_V2.crawling.repository.CourseRepository
+import my.reviewing.reviewing_V2.global.error.BusinessException
+import my.reviewing.reviewing_V2.global.error.ErrorCode
 import org.slf4j.LoggerFactory
 import org.springframework.ai.embedding.EmbeddingModel
 import org.springframework.data.domain.Page
@@ -30,7 +32,12 @@ class SearchService(
         memberId: Long?
     ): Page<CourseResponseDto> {
 
-        val vector: FloatArray = embeddingModel.embed(keyword)
+        val vector: FloatArray = try {
+            embeddingModel.embed(keyword)
+        } catch (e: Exception) {
+            log.error("임베딩 생성 실패: {}", e.message)
+            throw BusinessException(ErrorCode.INTERNAL_ERROR, "검색 처리 중 오류가 발생했습니다.")
+        }
 
         val response = elasticsearchClient.search({ s ->
             s.index("courses")

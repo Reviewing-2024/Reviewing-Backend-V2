@@ -1,6 +1,7 @@
 package my.reviewing.reviewing_V2.search.service
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import my.reviewing.reviewing_V2.crawling.repository.CourseRepository
 import my.reviewing.reviewing_V2.search.dto.GptRecommendResponse
 import my.reviewing.reviewing_V2.search.dto.RecommendItem
@@ -21,11 +22,20 @@ class RecommendService(
 ) {
 
     private val log = LoggerFactory.getLogger(javaClass)
+    private val objectMapper = jacksonObjectMapper()
 
     fun recommend(query: String): RecommendResponseDto {
 
         // 1. 쿼리 임베딩 생성
-        val vector: FloatArray = embeddingModel.embed(query)
+        val vector: FloatArray = try {
+            embeddingModel.embed(query)
+        } catch (e: Exception) {
+            log.error("임베딩 생성 실패: {}", e.message)
+            return RecommendResponseDto(
+                intro = "현재 추천 서비스를 이용할 수 없습니다. 잠시 후 다시 시도해주세요.",
+                recommendations = emptyList()
+            )
+        }
 
         // 2. KNN 벡터 검색으로 관련 강의 10개 추출
         val response = elasticsearchClient.search({ s ->
@@ -90,7 +100,6 @@ class RecommendService(
             .call()
             .content()
 
-        val objectMapper = com.fasterxml.jackson.module.kotlin.jacksonObjectMapper()
         val cleanedContent = rawContent?.trim()
             ?.removePrefix("```json")
             ?.removePrefix("```")
