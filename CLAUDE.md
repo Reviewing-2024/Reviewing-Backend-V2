@@ -43,7 +43,7 @@ src/main/kotlin/my/reviewing/reviewing_V2/
 | GET | /api/v1/platforms | 전체 플랫폼 목록 |
 | POST | /api/v1/crawling/platform | 플랫폼 생성 |
 | POST | /api/v1/crawling/courses | 크롤링 실행 (jobName 파라미터) |
-| GET | /api/v1/crawling/status/{jobId} | 크롤링 상태 조회 |
+| GET | /api/v1/crawling/courses/status | 크롤링 상태 조회 (jobId, jobName 파라미터) |
 | POST | /api/v1/crawling/categories/{platform} | 카테고리 저장 (inflearn/codeit/fastcampus) |
 | POST | /api/v1/reviews/{courseId} | 리뷰 작성 (JWT, multipart) |
 | GET | /api/v1/reviews/{courseId} | 리뷰 조회 (무한스크롤) |
@@ -87,8 +87,43 @@ src/main/kotlin/my/reviewing/reviewing_V2/
 - [x] 하이브리드 검색 API (BM25 + KNN 선형 합산, fuzziness 포함)
 - [x] Slack 알림 (리뷰 작성 시 monitor 채널, 신규 회원 가입 시 member 채널)
 - [x] 채널톡 HMAC 인코딩 API (GET /api/v1/members/channelTalk/encode)
-- [ ] RAG 챗봇 추천 API
+- [x] RAG 챗봇 추천 API
+- [x] 보안/성능 종합 점검 및 수정
 - [ ] 테스트 코드 작성
+
+## 최근 변경 (보안/성능 종합 점검)
+
+### Critical
+- `println(accessToken)` 제거 (AuthController)
+- 임시 admin 권한 부여 API 삭제 (MemberController, SecurityConfig, MemberService)
+- SlackService 예외 시 RuntimeException → log.warn (리뷰/회원가입 실패 방지)
+- 임베딩 배치 N+1 쿼리 → 배치 조회 (`findByCourseInWithSubCategoryAndCategory`)
+- `courseEmbeddingProcessor(false)` 타입 불일치 → `processor(0)` 수정
+
+### High
+- 쿠키: `Cookie` → `ResponseCookie` (SameSite=Lax, Secure 동적, HttpOnly 통일)
+- CORS: `allowedMethods/Headers = *` → 명시적 목록
+- 좋아요/싫어요: exists 2번 → `findByReviewIdAndMemberId` 1번 (race condition 개선)
+- Course.platform: LAZY → EAGER (5개 고정 데이터, N+1 제거)
+- Review.member: Fetch JOIN 추가 (리뷰 조회 N+1 제거)
+- KNN boost(10.0f) 추가 (BM25/KNN 점수 균형)
+- 검색어/추천 쿼리 `@Size(max = 500)` 추가
+
+### Medium
+- CORS 중복 설정 제거 (CorsMvcConfig → WebConfig, SecurityConfig만 사용)
+- JWT 중복 파싱 → getClaims() 1회 파싱, Claims 기반 메서드로 통일
+- readOnly 트랜잭션 누락 보충 (checkBeforeCreateReview)
+- Writer 개별 save() → saveAll() 배치화 (인프런/코드잇/패스트캠퍼스)
+- 크롤링 Processor 캐시 LRU 제한 (max 5000)
+- RecommendService GPT null 응답 처리 + 파싱 실패 로깅 개선
+- 추천 프롬프트 "5개 이상 필수" → "관련성 있는 것 모두 포함"
+- GlobalExceptionHandler DataAccessException 핸들러 추가
+- CrawlingController 경로 문서 수정
+
+### 미처리 (별도 작업 필요)
+- 로그아웃 시 access token 무효화 (Redis 토큰 블랙리스트 필요)
+- Refresh Token Rotation (DB 저장 필요)
+- Spring AI 1.0.0 정식 버전 업그레이드
 
 ## 세부 문서
 

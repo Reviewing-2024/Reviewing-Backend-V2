@@ -49,6 +49,7 @@ knn.field("embedding")
     .queryVector(vector.toList())
     .k(size)
     .numCandidates(size * 10)
+    .boost(10.0f)  // BM25(1~20) vs KNN(0~1) 점수 균형 맞추기
 ```
 
 **title^2 이유:** 제목 매칭이 teacher 필드 매칭보다 중요 → 제목에 키워드 있는 강의 우선
@@ -198,7 +199,7 @@ coursePage.map { course -> CourseResponseDto(..., wished = wishedIds.contains(co
 
 ## 관리자 기능
 
-**임시 관리자 권한 부여 API (`PATCH /api/v1/members/{id}/role/admin`) — 프로덕션 배포 전 삭제 필요**
+~~임시 관리자 권한 부여 API — 보안 점검 시 삭제 완료~~
 
 **pendingCount 항상 반환:** 어떤 탭을 보더라도 대기 중 리뷰 수 뱃지 표시용.
 
