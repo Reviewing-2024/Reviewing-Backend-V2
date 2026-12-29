@@ -65,6 +65,7 @@ class ReviewService(
         slackService.sendMessageToSlack(review)
     }
 
+    @Transactional(readOnly = true)
     fun checkBeforeCreateReview(courseId: UUID, memberId: Long) {
         val course = courseRepository.findById(courseId).orElseThrow {
             BusinessException(ErrorCode.NOT_FOUND, "강의를 찾을 수 없습니다.")
@@ -149,17 +150,18 @@ class ReviewService(
     }
 
     fun addLike(reviewId: Long, memberId: Long) {
-        if (reviewLikeRepository.existsByReviewIdAndMemberIdAndType(reviewId, memberId, ReviewLikeType.LIKE)) {
-            throw BusinessException(ErrorCode.CONFLICT, "이미 좋아요를 눌렀습니다.")
-        }
         val review = reviewRepository.findById(reviewId).orElseThrow {
             BusinessException(ErrorCode.NOT_FOUND, "리뷰를 찾을 수 없습니다.")
         }
         val member = memberRepository.findById(memberId).orElseThrow {
             BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다.")
         }
-        if (reviewLikeRepository.existsByReviewIdAndMemberIdAndType(reviewId, memberId, ReviewLikeType.DISLIKE)) {
-            reviewLikeRepository.deleteByReviewIdAndMemberIdAndType(reviewId, memberId, ReviewLikeType.DISLIKE)
+        val existing = reviewLikeRepository.findByReviewIdAndMemberId(reviewId, memberId)
+        if (existing?.type == ReviewLikeType.LIKE) {
+            throw BusinessException(ErrorCode.CONFLICT, "이미 좋아요를 눌렀습니다.")
+        }
+        if (existing?.type == ReviewLikeType.DISLIKE) {
+            reviewLikeRepository.delete(existing)
             reviewRepository.decrementDislikes(reviewId)
         }
         reviewLikeRepository.save(ReviewLike(review = review, member = member, type = ReviewLikeType.LIKE))
@@ -175,17 +177,18 @@ class ReviewService(
     }
 
     fun addDislike(reviewId: Long, memberId: Long) {
-        if (reviewLikeRepository.existsByReviewIdAndMemberIdAndType(reviewId, memberId, ReviewLikeType.DISLIKE)) {
-            throw BusinessException(ErrorCode.CONFLICT, "이미 싫어요를 눌렀습니다.")
-        }
         val review = reviewRepository.findById(reviewId).orElseThrow {
             BusinessException(ErrorCode.NOT_FOUND, "리뷰를 찾을 수 없습니다.")
         }
         val member = memberRepository.findById(memberId).orElseThrow {
             BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다.")
         }
-        if (reviewLikeRepository.existsByReviewIdAndMemberIdAndType(reviewId, memberId, ReviewLikeType.LIKE)) {
-            reviewLikeRepository.deleteByReviewIdAndMemberIdAndType(reviewId, memberId, ReviewLikeType.LIKE)
+        val existing = reviewLikeRepository.findByReviewIdAndMemberId(reviewId, memberId)
+        if (existing?.type == ReviewLikeType.DISLIKE) {
+            throw BusinessException(ErrorCode.CONFLICT, "이미 싫어요를 눌렀습니다.")
+        }
+        if (existing?.type == ReviewLikeType.LIKE) {
+            reviewLikeRepository.delete(existing)
             reviewRepository.decrementLikes(reviewId)
         }
         reviewLikeRepository.save(ReviewLike(review = review, member = member, type = ReviewLikeType.DISLIKE))

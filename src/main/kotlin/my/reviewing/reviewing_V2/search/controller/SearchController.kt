@@ -3,6 +3,7 @@ package my.reviewing.reviewing_V2.search.controller
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Size
 import my.reviewing.reviewing_V2.course.dto.CourseResponseDto
 import my.reviewing.reviewing_V2.crawling.service.CrawlingService
 import my.reviewing.reviewing_V2.global.api.ApiResponse
@@ -55,7 +56,7 @@ class SearchController(
     )
     @GetMapping
     fun searchCourses(
-        @NotBlank @RequestParam keyword: String,
+        @NotBlank @Size(max = 500) @RequestParam keyword: String,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "10") size: Int,
         authentication: Authentication?
@@ -71,7 +72,7 @@ class SearchController(
     )
     @GetMapping("/recommend")
     fun recommend(
-        @NotBlank @RequestParam query: String
+        @NotBlank @Size(max = 500) @RequestParam query: String
     ): ResponseEntity<ApiResponse<RecommendResponseDto>> {
         val result = recommendService.recommend(query)
         return ResponseEntity.ok(ApiResponse.ok(result))

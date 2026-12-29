@@ -83,7 +83,7 @@ class RecommendService(
                 목록에 없는 강의는 절대 언급하지 마세요.
 
                 [필수 규칙]
-                1. recommendations에 반드시 5개 이상 포함. 10개 목록 중 관련성이 조금이라도 있으면 모두 포함할 것.
+                1. recommendations에 관련성이 있는 강의를 모두 포함 (최소 1개 이상, 최대 10개).
                 2. intro는 1문장으로, 사용자의 질문 의도를 요약하고 어떤 기준으로 골랐는지만 간결하게 작성. 개별 강의 제목, 강사명은 intro에 절대 언급하지 말 것.
                 3. intro 존댓말(~해요, ~있어요, ~골라봤어요). 반말 금지.
                 4. intro 예시: "AI 에이전트 개발에 관심 있으시다면, 실습 중심의 강의 위주로 골라봤어요."
@@ -100,14 +100,23 @@ class RecommendService(
             .call()
             .content()
 
-        val cleanedContent = rawContent?.trim()
-            ?.removePrefix("```json")
-            ?.removePrefix("```")
-            ?.removeSuffix("```")
-            ?.trim()
+        if (rawContent.isNullOrBlank()) {
+            log.warn("GPT 응답이 비어있음 - query: '{}'", query)
+            return RecommendResponseDto(
+                intro = "추천 답변을 생성하지 못했습니다. 잠시 후 다시 시도해주세요.",
+                recommendations = emptyList()
+            )
+        }
+
+        val cleanedContent = rawContent.trim()
+            .removePrefix("```json")
+            .removePrefix("```")
+            .removeSuffix("```")
+            .trim()
         val gptResponse = try {
             objectMapper.readValue(cleanedContent, GptRecommendResponse::class.java)
         } catch (e: Exception) {
+            log.warn("GPT JSON 파싱 실패 - query: '{}', response: '{}'", query, rawContent, e)
             return RecommendResponseDto(
                 intro = "추천 답변을 생성하지 못했습니다.",
                 recommendations = emptyList()

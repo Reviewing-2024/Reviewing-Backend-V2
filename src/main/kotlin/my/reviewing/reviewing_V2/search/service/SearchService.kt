@@ -62,6 +62,7 @@ class SearchService(
                         .queryVector(vector.toList())
                         .k(size)
                         .numCandidates(size * 10)
+                        .boost(10.0f)
                 }
         }, Map::class.java)
 
@@ -69,7 +70,7 @@ class SearchService(
             runCatching { UUID.fromString(hit.id()) }.getOrNull()
         }
 
-        val courseMap = courseRepository.findAllById(ids).associateBy { it.id }
+        val courseMap = courseRepository.findAllByIdWithPlatform(ids).associateBy { it.id }
 
         val wishedIds: Set<UUID> = if (memberId != null) {
             courseWishRepository.findWishedCourseIds(ids, memberId).toSet()

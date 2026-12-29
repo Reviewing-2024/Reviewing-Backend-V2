@@ -10,6 +10,7 @@ interface ReviewLikeRepository : JpaRepository<ReviewLike, Long> {
 
     fun existsByReviewIdAndMemberIdAndType(reviewId: Long, memberId: Long, type: ReviewLikeType): Boolean
     fun deleteByReviewIdAndMemberIdAndType(reviewId: Long, memberId: Long, type: ReviewLikeType)
+    fun findByReviewIdAndMemberId(reviewId: Long, memberId: Long): ReviewLike?
 
     @Query("SELECT rl.review.id FROM ReviewLike rl WHERE rl.review.id IN :reviewIds AND rl.member.id = :memberId AND rl.type = :type")
     fun findReviewIdsByMemberIdAndType(

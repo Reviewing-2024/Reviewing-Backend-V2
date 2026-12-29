@@ -105,6 +105,16 @@ class GlobalExceptionHandler {
         return ResponseEntity.notFound().build()
     }
 
+    // 외부 서비스 (Elasticsearch, OpenAI 등) 연결 실패
+    @ExceptionHandler(org.springframework.dao.DataAccessException::class)
+    fun handleDataAccess(e: org.springframework.dao.DataAccessException): ResponseEntity<ApiResponse<Unit>> {
+        logger.error("Data access error: ${e.javaClass.simpleName} - ${e.message}")
+        val body = ApiResponse.fail(
+            ApiError(code = ErrorCode.INTERNAL_ERROR.code, message = "데이터 처리 중 오류가 발생했습니다.")
+        )
+        return ResponseEntity.status(ErrorCode.INTERNAL_ERROR.status).body(body)
+    }
+
     // 500 에러 - 예상치 못한 에러
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(e: Exception): ResponseEntity<ApiResponse<Unit>> {
