@@ -8,6 +8,7 @@ import my.reviewing.reviewing_V2.crawling.repository.CourseRepository
 import my.reviewing.reviewing_V2.crawling.repository.PlatformRepository
 import my.reviewing.reviewing_V2.crawling.repository.SubCategoryCourseRepository
 import my.reviewing.reviewing_V2.crawling.repository.SubCategoryRepository
+import my.reviewing.reviewing_V2.global.slack.SlackService
 import org.slf4j.LoggerFactory
 import org.springframework.batch.core.Job
 import org.springframework.batch.core.Step
@@ -40,7 +41,8 @@ class FastcampusCrawlingBatch(
     private val platformRepository: PlatformRepository,
     private val categoryRepository: CategoryRepository,
     private val subCategoryRepository: SubCategoryRepository,
-    private val subCategoryCourseRepository: SubCategoryCourseRepository
+    private val subCategoryCourseRepository: SubCategoryCourseRepository,
+    private val slackService: SlackService
 ) {
 
     private val log = LoggerFactory.getLogger(FastcampusCrawlingBatch::class.java)
@@ -85,7 +87,8 @@ class FastcampusCrawlingBatch(
             categoryRepository = categoryRepository,
             subCategoryRepository = subCategoryRepository,
             maxCategories = maxCategories.toInt(),
-            maxSubCategoriesPerCategory = maxSubCategories.toInt()
+            maxSubCategoriesPerCategory = maxSubCategories.toInt(),
+            slackService = slackService
         )
     }
 
@@ -94,7 +97,7 @@ class FastcampusCrawlingBatch(
     fun fastcampusProcessor(): ItemProcessor<CrawlingCourseDto, SubCategoryCourse> {
         val courseCache = HashMap<String, Course>()
         return ItemProcessor { dto ->
-            val cacheKey = "\${dto.platform.id}:\${dto.courseSlug}"
+            val cacheKey = "${dto.platform.id}:${dto.courseSlug}"
             val existingCourse = courseCache[cacheKey]
                 ?: courseRepository.findFirstByPlatformAndSlug(dto.platform, dto.courseSlug)
                     ?.also { courseCache[cacheKey] = it }
