@@ -49,7 +49,7 @@ class Course (
 
     val updated: Boolean = false,
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     val platform: Platform
 
 ) {

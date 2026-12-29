@@ -18,7 +18,8 @@ interface ReviewRepository : JpaRepository<Review, Long> {
         states: List<ReviewStateType>
     ): Boolean
 
-    fun findByCourseAndStateAndDeletedAtIsNull(course: Course, state: ReviewStateType, pageable: Pageable): Slice<Review>
+    @Query("SELECT r FROM Review r JOIN FETCH r.member WHERE r.course = :course AND r.state = :state AND r.deletedAt IS NULL")
+    fun findByCourseAndStateAndDeletedAtIsNull(@Param("course") course: Course, @Param("state") state: ReviewStateType, pageable: Pageable): Slice<Review>
     fun findByStateAndDeletedAtIsNull(state: ReviewStateType, pageable: Pageable): Slice<Review>
     fun countByStateAndDeletedAtIsNull(state: ReviewStateType): Long
     fun findByMemberIdAndDeletedAtIsNull(memberId: Long, pageable: Pageable): Slice<Review>

@@ -95,7 +95,9 @@ class FastcampusCrawlingBatch(
     @Bean
     @StepScope
     fun fastcampusProcessor(): ItemProcessor<CrawlingCourseDto, SubCategoryCourse> {
-        val courseCache = HashMap<String, Course>()
+        val courseCache = object : LinkedHashMap<String, Course>(1000, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Course>?): Boolean = size > 5000
+        }
         return ItemProcessor { dto ->
             val cacheKey = "${dto.platform.id}:${dto.courseSlug}"
             val existingCourse = courseCache[cacheKey]
@@ -135,19 +137,12 @@ class FastcampusCrawlingBatch(
     @Bean
     fun fastcampusWriter(): ItemWriter<SubCategoryCourse> {
         return ItemWriter { items ->
-            var newCourseCount = 0
-            var newMappingCount = 0
-
-            for (item in items) {
-                if (item.course.id == null) {
-                    courseRepository.save(item.course)
-                    newCourseCount++
-                }
-                subCategoryCourseRepository.save(item)
-                newMappingCount++
+            val newCourses = items.items.filter { it.course.id == null }.map { it.course }.distinct()
+            if (newCourses.isNotEmpty()) {
+                courseRepository.saveAll(newCourses)
             }
-
-            log.info("저장 완료 - 새 강의: {}개, 카테고리 매핑: {}개", newCourseCount, newMappingCount)
+            subCategoryCourseRepository.saveAll(items.items)
+            log.info("저장 완료 - 새 강의: {}개, 카테고리 매핑: {}개", newCourses.size, items.items.size)
         }
     }
 }

@@ -46,7 +46,7 @@ class CourseEmbeddingBatch(
         return StepBuilder("courseEmbeddingStep", jobRepository)
             .chunk<Course, Course>(10, platformTransactionManager)
             .reader(courseEmbeddingReader())
-            .processor(courseEmbeddingProcessor(false))
+            .processor(courseEmbeddingProcessor(0))
             .writer(courseEmbeddingWriter())
             .faultTolerant()
             .retryLimit(3)
@@ -92,8 +92,11 @@ class CourseEmbeddingBatch(
         return ItemWriter { items ->
             val courses = items.items
 
+            val allSubCategoryCourses = subCategoryCourseRepository.findByCourseInWithSubCategoryAndCategory(courses)
+            val scsByCourse = allSubCategoryCourses.groupBy { it.course.id }
+
             val texts = courses.map { course ->
-                val subCategoryCourses = subCategoryCourseRepository.findByCourse(course)
+                val subCategoryCourses = scsByCourse[course.id] ?: emptyList()
                 val categories = subCategoryCourses.map { it.subCategory.category.name }.distinct()
                     .joinToString(", ")
                 val subCategories =

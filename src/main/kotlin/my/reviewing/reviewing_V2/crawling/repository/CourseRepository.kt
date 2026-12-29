@@ -15,6 +15,9 @@ interface CourseRepository : JpaRepository<Course, UUID>, QuerydslPredicateExecu
 
     fun findByPlatformEnglishNameAndSlug(platform: String, slug: String): Course?
 
+    @Query("SELECT c FROM Course c JOIN FETCH c.platform WHERE c.id IN :ids")
+    fun findAllByIdWithPlatform(@Param("ids") ids: Collection<UUID>): List<Course>
+
     @Modifying
     @Query("UPDATE Course c SET c.wishes = c.wishes + 1 WHERE c.id = :courseId")
     fun incrementWishes(@Param("courseId") courseId: UUID)
