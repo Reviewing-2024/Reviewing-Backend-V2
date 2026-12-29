@@ -416,3 +416,35 @@ fun handleNoResourceFound(e: NoResourceFoundException): ResponseEntity<Unit> {
 - Spring Batch: 6.x → 5.x (import 경로, chunk 문법 롤백)
 - Job 실행: `jobOperator.start()` → `jobLauncher.run(job, params)`
 - 테스트: `spring-boot-starter-webmvc-test` → `spring-boot-starter-test`
+
+---
+
+## 크롤링 셀렉터 검증 API
+
+**목적:** 크롤링 실행 전 각 플랫폼의 CSS 셀렉터가 여전히 유효한지 관리자가 사전 점검.
+
+**엔드포인트:** `POST /api/v1/crawling/validate?platform=inflearn` (특정) / `POST /api/v1/crawling/validate` (전체)
+
+**검증 방식:**
+- Selenium 기반 플랫폼 (inflearn, codeit, fastcampus, codingapple): ChromeDriver로 테스트 페이지 접속 → 각 CSS 셀렉터별 요소 존재 여부 + 개수 확인
+- REST 기반 플랫폼 (nomadcoders): HTTP GET → `__NEXT_DATA__` → `__APOLLO_STATE__` → `course:*` 키 존재 확인
+
+**응답 예시:**
+```json
+{
+  "platform": "inflearn",
+  "valid": true,
+  "testUrl": "https://www.inflearn.com/courses/...",
+  "selectors": [
+    {"selector": "COURSE_ITEM (li:has(a[href*='/course/']))", "found": true, "count": 40}
+  ]
+}
+```
+
+**Slack 알림:** 검증 실패 시 monitor 채널에 실패 플랫폼 + 실패 셀렉터 목록 자동 전송.
+
+**관련 파일:**
+- `SelectorValidationService` — 검증 로직
+- `SelectorValidationResult` / `SelectorCheckResult` — DTO
+- `SlackService.sendSelectorValidationAlert()` — 알림
+- `CrawlingController.validateSelectors()` — 엔드포인트

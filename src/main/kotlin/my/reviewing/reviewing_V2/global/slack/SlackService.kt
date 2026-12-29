@@ -73,6 +73,29 @@ class SlackService(
         }
     }
 
+    fun sendSelectorValidationAlert(failures: List<my.reviewing.reviewing_V2.crawling.dto.SelectorValidationResult>) {
+        val methods = Slack.getInstance().methods(token)
+        val details = failures.joinToString("\n") { result ->
+            val failedSelectors = result.selectors.filter { !it.found }.joinToString(", ") { it.selector }
+            val errorMsg = if (result.error != null) " (${result.error})" else ""
+            "*${result.platform}*: $failedSelectors$errorMsg"
+        }
+        val blocks = listOf(
+            header { it.text(plainText("셀렉터 검증 실패")) },
+            divider(),
+            section { it.text(markdownText("다음 플랫폼에서 셀렉터 변경이 감지되었습니다:\n\n$details")) }
+        )
+        val request = ChatPostMessageRequest.builder()
+            .channel(channel)
+            .blocks(blocks)
+            .build()
+        try {
+            methods.chatPostMessage(request)
+        } catch (e: Exception) {
+            log.warn("Slack 셀렉터 검증 알림 전송 실패: {}", e.message)
+        }
+    }
+
     fun sendMessageToSlackForNewMember(member: Member) {
         val textObjects = listOf(
             markdownText("*이름:* ${member.name}\n")

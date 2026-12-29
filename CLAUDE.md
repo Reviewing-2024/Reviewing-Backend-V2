@@ -59,6 +59,7 @@ src/main/kotlin/my/reviewing/reviewing_V2/
 | GET | /api/v1/members/me/wishes | 내 찜 강의 목록 (JWT, page/size) |
 | GET | /api/v1/members/me/reviews | 내 리뷰 목록 (JWT, state 선택, page/size) |
 | PATCH | /api/v1/members/me/nickname | 닉네임 변경 (JWT) |
+| POST | /api/v1/crawling/validate | 셀렉터 검증 (platform 선택, 미지정 시 전체) |
 
 ## 핵심 설정
 
@@ -89,6 +90,7 @@ src/main/kotlin/my/reviewing/reviewing_V2/
 - [x] 채널톡 HMAC 인코딩 API (GET /api/v1/members/channelTalk/encode)
 - [x] RAG 챗봇 추천 API
 - [x] 보안/성능 종합 점검 및 수정
+- [x] 크롤링 셀렉터 검증 API (관리자 전용, Slack 알림)
 - [ ] 테스트 코드 작성
 
 ## 최근 변경 (보안/성능 종합 점검)

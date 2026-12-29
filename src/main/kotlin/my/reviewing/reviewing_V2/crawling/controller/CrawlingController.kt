@@ -3,8 +3,10 @@ package my.reviewing.reviewing_V2.crawling.controller
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
+import my.reviewing.reviewing_V2.crawling.dto.SelectorValidationResult
 import my.reviewing.reviewing_V2.crawling.entity.Platform
 import my.reviewing.reviewing_V2.crawling.service.CrawlingService
+import my.reviewing.reviewing_V2.crawling.service.SelectorValidationService
 import my.reviewing.reviewing_V2.global.api.ApiResponse
 import org.springframework.batch.core.explore.JobExplorer
 import org.springframework.http.ResponseEntity
@@ -23,7 +25,8 @@ import java.time.LocalDateTime
 @RequestMapping("/api/v1/crawling")
 class CrawlingController(
     private val crawlingService: CrawlingService,
-    private val jobExplorer: JobExplorer
+    private val jobExplorer: JobExplorer,
+    private val selectorValidationService: SelectorValidationService
 ) {
 
     @Operation(
@@ -88,6 +91,22 @@ class CrawlingController(
         }
 
         return ResponseEntity.ok().body(ApiResponse.ok(response))
+    }
+
+    @Operation(
+        summary = "크롤링 셀렉터 검증",
+        description = "크롤링 CSS 셀렉터가 유효한지 검증. platform 미지정 시 전체 플랫폼 검증"
+    )
+    @PostMapping("/validate")
+    fun validateSelectors(
+        @RequestParam(required = false) platform: String?
+    ): ResponseEntity<ApiResponse<List<SelectorValidationResult>>> {
+        val results = if (platform != null) {
+            listOf(selectorValidationService.validate(platform))
+        } else {
+            selectorValidationService.validateAll()
+        }
+        return ResponseEntity.ok().body(ApiResponse.ok(results))
     }
 
     @Operation(
