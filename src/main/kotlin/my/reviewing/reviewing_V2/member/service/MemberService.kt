@@ -49,11 +49,4 @@ class MemberService(
         }
     }
 
-    @Transactional
-    fun grantAdmin(memberId: Long) {
-        val member = memberRepository.findById(memberId).orElseThrow {
-            BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다.")
-        }
-        member.role = "ROLE_ADMIN"
-    }
 }

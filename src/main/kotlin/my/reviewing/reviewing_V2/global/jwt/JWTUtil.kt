@@ -26,32 +26,20 @@ class JWTUtil(
             .payload
     }
 
-    fun getUserId(token: String): Long {
-        return Jwts.parser()
-            .verifyWith(secretKey)
-            .build()
-            .parseSignedClaims(token)
-            .payload
-            .get("userId", java.lang.Long::class.java).toLong()
+    fun getUserId(claims: Claims): Long {
+        return claims.get("userId", java.lang.Long::class.java).toLong()
     }
 
-    fun getRole(token: String): String {
-        return Jwts.parser()
-            .verifyWith(secretKey)
-            .build()
-            .parseSignedClaims(token)
-            .payload
-            .get("role", String::class.java)
+    fun getRole(claims: Claims): String {
+        return claims.get("role", String::class.java)
     }
 
-    fun isExpired(token: String): Boolean {
-        return Jwts.parser()
-            .verifyWith(secretKey)
-            .build()
-            .parseSignedClaims(token)
-            .payload
-            .expiration
-            .before(java.util.Date())
+    fun getCategory(claims: Claims): String {
+        return claims.get("category", String::class.java)
+    }
+
+    fun isExpired(claims: Claims): Boolean {
+        return claims.expiration.before(java.util.Date())
     }
 
     fun createAccessToken(userId: Long, role: String): String {
@@ -77,12 +65,4 @@ class JWTUtil(
             .compact()
     }
 
-    fun getCategory(token: String): String {
-        return Jwts.parser()
-            .verifyWith(secretKey)
-            .build()
-            .parseSignedClaims(token)
-            .payload
-            .get("category", String::class.java)
-    }
 }

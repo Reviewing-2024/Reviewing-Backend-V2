@@ -30,8 +30,8 @@ class SecurityConfig(
             it.configurationSource { _: HttpServletRequest ->
                 CorsConfiguration().apply {
                     allowedOrigins = listOf("http://localhost:5173", "https://www.reviewing.kr", "https://api.reviewing.kr")
-                    allowedMethods = listOf("*")
-                    allowedHeaders = listOf("*")
+                    allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+                    allowedHeaders = listOf("Content-Type", "Authorization", "X-Requested-With")
                     allowCredentials = true
                     maxAge = 3600L
 
@@ -65,7 +65,6 @@ class SecurityConfig(
                 // 관리자 전용
                 .requestMatchers("/api/v1/admin/**").hasAuthority("ROLE_ADMIN")
                 .requestMatchers("/api/v1/crawling/**").hasAuthority("ROLE_ADMIN")
-                .requestMatchers(HttpMethod.PATCH, "/api/v1/members/*/role/admin").hasAuthority("ROLE_ADMIN")
 
                 // 마이페이지 (로그인 필요)
                 .requestMatchers("/api/v1/members/me/**").authenticated()

@@ -20,7 +20,6 @@ import org.springframework.security.core.Authentication
 import jakarta.validation.Valid
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
-import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -132,17 +131,6 @@ class MemberController(
     fun channelTalkMemberIdEncode(authentication: Authentication): ResponseEntity<ApiResponse<String>> {
         val memberId = authentication.principal as Long
         return ResponseEntity.ok(ApiResponse.ok(channelTalkService.encode(memberId.toString())))
-    }
-
-    // TODO: 임시 API - 프로덕션 배포 전 삭제
-    @Operation(
-        summary = "[임시] 관리자 권한 부여",
-        security = [SecurityRequirement(name = "JWT")]
-    )
-    @PatchMapping("/{id}/role/admin")
-    fun grantAdmin(@PathVariable id: Long): ResponseEntity<ApiResponse<Unit>> {
-        memberService.grantAdmin(id)
-        return ResponseEntity.ok(ApiResponse.ok())
     }
 
 }

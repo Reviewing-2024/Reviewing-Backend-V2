@@ -10,6 +10,7 @@ import com.slack.api.model.block.composition.BlockCompositions.plainText
 import com.slack.api.methods.request.chat.ChatPostMessageRequest
 import my.reviewing.reviewing_V2.member.entity.Member
 import my.reviewing.reviewing_V2.review.entity.Review
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 
@@ -19,6 +20,8 @@ class SlackService(
     @Value("\${slack.channel.monitor}") private val channel: String,
     @Value("\${slack.channel.member}") private val channelForMember: String
 ) {
+
+    private val log = LoggerFactory.getLogger(javaClass)
 
     fun sendMessageToSlack(review: Review) {
         val textObjects = listOf(
@@ -45,7 +48,7 @@ class SlackService(
         try {
             methods.chatPostMessage(request)
         } catch (e: Exception) {
-            throw RuntimeException("Failed to send message to Slack", e)
+            log.warn("Slack 리뷰 알림 전송 실패: {}", e.message)
         }
     }
 
@@ -90,7 +93,7 @@ class SlackService(
         try {
             methods.chatPostMessage(request)
         } catch (e: Exception) {
-            throw RuntimeException("Failed to send message to Slack", e)
+            log.warn("Slack 회원가입 알림 전송 실패: {}", e.message)
         }
     }
 }
