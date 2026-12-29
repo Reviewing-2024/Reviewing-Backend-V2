@@ -7,6 +7,7 @@ import my.reviewing.reviewing_V2.crawling.entity.SubCategory
 import my.reviewing.reviewing_V2.crawling.repository.CategoryRepository
 import my.reviewing.reviewing_V2.crawling.repository.PlatformRepository
 import my.reviewing.reviewing_V2.crawling.repository.SubCategoryRepository
+import my.reviewing.reviewing_V2.global.slack.SlackService
 import org.openqa.selenium.By
 import org.openqa.selenium.JavascriptExecutor
 import org.openqa.selenium.WebDriver
@@ -40,7 +41,8 @@ open class CodeitReader(
     private val subCategoryRepository: SubCategoryRepository,
     private val maxCategories: Int = 0,
     private val maxSubCategoriesPerCategory: Int = 0,
-    private val maxPagesPerSubCategory: Int = 0
+    private val maxPagesPerSubCategory: Int = 0,
+    private val slackService: SlackService? = null
 ) : ItemStreamReader<CrawlingCourseDto> {
 
     private val log = LoggerFactory.getLogger(CodeitReader::class.java)
@@ -302,6 +304,7 @@ open class CodeitReader(
             if (courseCards.isNotEmpty() && parseFailCount > courseCards.size / 2) {
                 log.warn("⚠️ [셀렉터 변경 감지] 파싱 실패율이 높음: {}/{} 실패. 셀렉터 확인 필요",
                     parseFailCount, courseCards.size)
+                slackService?.sendCrawlingAlert("코드잇", parseFailCount, courseCards.size)
             }
 
             log.info("{}개 강의 크롤링 완료 (실패: {}개)", courseBuffer.size, parseFailCount)

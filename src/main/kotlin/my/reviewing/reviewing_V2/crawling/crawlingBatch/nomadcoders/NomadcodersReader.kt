@@ -89,29 +89,31 @@ open class NomadcodersReader(
     }
 
     override fun read(): Course? {
-        // 모든 강의 처리 완료
-        if (currentIndex >= courseKeys.size) {
-            log.info("모든 강의 읽기 완료")
-            return null
+        while (currentIndex < courseKeys.size) {
+            val key = courseKeys[currentIndex]
+            val courseNode = apolloState.get(key)
+            currentIndex++
+
+            val title = courseNode.path("name").asText()
+            val slug = courseNode.path("slug").asText()
+
+            if (title.isBlank() || slug.isBlank()) {
+                log.warn("⚠️ 빈 title/slug 감지, 건너뜀: key={}, title='{}', slug='{}'", key, title, slug)
+                continue
+            }
+
+            return Course(
+                platform = platform,
+                title = title,
+                slug = slug,
+                teacher = "니꼴라스",
+                thumbnailImage = courseNode.path("thumbnail").asText().ifBlank { null },
+                url = "https://nomadcoders.co/$slug"
+            )
         }
 
-        // 현재 인덱스의 강의를 Course 객체로 변환
-        val key = courseKeys[currentIndex]
-        val courseNode = apolloState.get(key)
-
-        val course = Course(
-            platform = platform,
-            title = courseNode.path("name").asText(),
-            slug = courseNode.path("slug").asText(),
-            teacher = "니꼴라스",
-            thumbnailImage = courseNode.path("thumbnail").asText(),
-            url = "https://nomadcoders.co/${courseNode.path("slug").asText()}"
-        )
-
-//        log.debug("읽기 [{}/{}]: {}", currentIndex + 1, courseKeys.size, course.title)
-        currentIndex++
-
-        return course
+        log.info("모든 강의 읽기 완료")
+        return null
     }
 
     override fun update(executionContext: ExecutionContext) {

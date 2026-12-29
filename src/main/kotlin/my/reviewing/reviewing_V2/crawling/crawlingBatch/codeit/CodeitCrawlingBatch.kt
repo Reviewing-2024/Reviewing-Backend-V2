@@ -8,6 +8,7 @@ import my.reviewing.reviewing_V2.crawling.repository.CourseRepository
 import my.reviewing.reviewing_V2.crawling.repository.PlatformRepository
 import my.reviewing.reviewing_V2.crawling.repository.SubCategoryCourseRepository
 import my.reviewing.reviewing_V2.crawling.repository.SubCategoryRepository
+import my.reviewing.reviewing_V2.global.slack.SlackService
 import org.openqa.selenium.NoSuchElementException
 import org.openqa.selenium.TimeoutException
 import org.slf4j.LoggerFactory
@@ -45,7 +46,8 @@ class CodeitCrawlingBatch(
     private val platformRepository: PlatformRepository,
     private val categoryRepository: CategoryRepository,
     private val subCategoryRepository: SubCategoryRepository,
-    private val subCategoryCourseRepository: SubCategoryCourseRepository
+    private val subCategoryCourseRepository: SubCategoryCourseRepository,
+    private val slackService: SlackService
 ) {
 
     private val log = LoggerFactory.getLogger(CodeitCrawlingBatch::class.java)
@@ -95,7 +97,8 @@ class CodeitCrawlingBatch(
             subCategoryRepository = subCategoryRepository,
             maxCategories = maxCategories.toInt(),
             maxSubCategoriesPerCategory = maxSubCategories.toInt(),
-            maxPagesPerSubCategory = maxPages.toInt()
+            maxPagesPerSubCategory = maxPages.toInt(),
+            slackService = slackService
         )
     }
 

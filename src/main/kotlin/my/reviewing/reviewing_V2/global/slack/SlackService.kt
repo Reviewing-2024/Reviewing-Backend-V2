@@ -49,6 +49,27 @@ class SlackService(
         }
     }
 
+    fun sendCrawlingAlert(platform: String, failCount: Int, totalCount: Int) {
+        val methods = Slack.getInstance().methods(token)
+        val blocks = listOf(
+            header { it.text(plainText("⚠️ 크롤링 셀렉터 변경 감지")) },
+            divider(),
+            section { it.fields(listOf(
+                markdownText("*플랫폼:* $platform\n"),
+                markdownText("*파싱 실패:* $failCount / $totalCount\n")
+            ))}
+        )
+        val request = ChatPostMessageRequest.builder()
+            .channel(channel)
+            .blocks(blocks)
+            .build()
+        try {
+            methods.chatPostMessage(request)
+        } catch (e: Exception) {
+            // Slack 알림 실패는 크롤링에 영향 없도록 로그만 남김
+        }
+    }
+
     fun sendMessageToSlackForNewMember(member: Member) {
         val textObjects = listOf(
             markdownText("*이름:* ${member.name}\n")

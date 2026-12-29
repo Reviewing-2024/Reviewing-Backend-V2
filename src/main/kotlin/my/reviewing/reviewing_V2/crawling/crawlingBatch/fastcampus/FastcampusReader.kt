@@ -7,6 +7,7 @@ import my.reviewing.reviewing_V2.crawling.entity.SubCategory
 import my.reviewing.reviewing_V2.crawling.repository.CategoryRepository
 import my.reviewing.reviewing_V2.crawling.repository.PlatformRepository
 import my.reviewing.reviewing_V2.crawling.repository.SubCategoryRepository
+import my.reviewing.reviewing_V2.global.slack.SlackService
 import org.openqa.selenium.By
 import org.openqa.selenium.JavascriptExecutor
 import org.openqa.selenium.Keys
@@ -38,7 +39,8 @@ open class FastcampusReader(
     private val categoryRepository: CategoryRepository,
     private val subCategoryRepository: SubCategoryRepository,
     private val maxCategories: Int = 0,
-    private val maxSubCategoriesPerCategory: Int = 0
+    private val maxSubCategoriesPerCategory: Int = 0,
+    private val slackService: SlackService? = null
 ) : ItemStreamReader<CrawlingCourseDto> {
 
     private val log = LoggerFactory.getLogger(FastcampusReader::class.java)
@@ -208,6 +210,7 @@ open class FastcampusReader(
             if (courseCards.isNotEmpty() && parseFailCount > courseCards.size / 2) {
                 log.warn("⚠️ [셀렉터 변경 감지] 파싱 실패율이 높음: {}/{} 실패. 셀렉터 확인 필요",
                     parseFailCount, courseCards.size)
+                slackService?.sendCrawlingAlert("패스트캠퍼스", parseFailCount, courseCards.size)
             }
 
             log.info("{}개 강의 크롤링 완료 (실패: {}개)", courseBuffer.size, parseFailCount)
@@ -282,7 +285,7 @@ open class FastcampusReader(
      */
     private fun closePopupIfPresent() {
         try {
-            Thread.sleep(1000)
+            Thread.sleep(500)
             driver.findElement(By.tagName("body")).sendKeys(Keys.ESCAPE)
         } catch (_: Exception) { }
     }
@@ -297,9 +300,9 @@ open class FastcampusReader(
         var previousCount = 0
         var stableCount = 0
 
-        repeat(50) {
+        repeat(30) {
             jsExec.executeScript("window.scrollTo(0, document.body.scrollHeight)")
-            Thread.sleep(1500)
+            Thread.sleep(800)
 
             val currentCount = driver.findElements(By.cssSelector(SELECTOR_COURSE_CARD)).size
             log.debug("스크롤 중: {}개 강의 감지", currentCount)

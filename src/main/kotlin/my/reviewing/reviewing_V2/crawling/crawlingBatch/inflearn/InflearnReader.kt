@@ -7,6 +7,7 @@ import my.reviewing.reviewing_V2.crawling.entity.SubCategory
 import my.reviewing.reviewing_V2.crawling.repository.CategoryRepository
 import my.reviewing.reviewing_V2.crawling.repository.PlatformRepository
 import my.reviewing.reviewing_V2.crawling.repository.SubCategoryRepository
+import my.reviewing.reviewing_V2.global.slack.SlackService
 import org.openqa.selenium.By
 import org.openqa.selenium.JavascriptExecutor
 import org.openqa.selenium.NoSuchElementException
@@ -36,7 +37,8 @@ open class InflearnReader(
     private val subCategoryRepository: SubCategoryRepository,
     private val maxCategories: Int = 0,
     private val maxSubCategoriesPerCategory: Int = 0,
-    private val maxPagesPerSubCategory: Int = 0
+    private val maxPagesPerSubCategory: Int = 0,
+    private val slackService: SlackService? = null
 ) : ItemStreamReader<CrawlingCourseDto> {
 
     private val log = LoggerFactory.getLogger(InflearnReader::class.java)
@@ -404,10 +406,11 @@ open class InflearnReader(
                 }
             }
 
-            // 🔍 파싱 실패율 감지 로깅
+            // 🔍 파싱 실패율 감지 로깅 + Slack 알림
             if (allCourses.isNotEmpty() && parseFailCount > allCourses.size / 2) {
                 log.warn("⚠️ [셀렉터 변경 감지] 파싱 실패율이 높음: {}/{} 실패", parseFailCount, allCourses.size)
                 log.warn("⚠️ 썸네일/제목/강사 셀렉터 확인 필요")
+                slackService?.sendCrawlingAlert("인프런", parseFailCount, allCourses.size)
             }
 
             log.info("{}개 강의 크롤링 완료 (실패: {}개)", courseBuffer.size, parseFailCount)
@@ -462,21 +465,34 @@ open class InflearnReader(
         }
 
         // 제목 (JS textContent 사용: Selenium .text는 scroll 후 off-screen 카드에서 빈 string 반환)
+        // Mantine 해시 클래스가 변경된 경우 p[class*='mantine-']로 fallback
         val title = try {
-            val titleEl = element.findElement(By.tagName("a"))
-                .findElement(By.cssSelector(SELECTOR_TITLE))
+            val courseLink = element.findElement(By.tagName("a"))
+            val titleEl = try {
+                courseLink.findElement(By.cssSelector(SELECTOR_TITLE))
+            } catch (e: NoSuchElementException) {
+                log.debug("⚠️ [셀렉터 변경 감지] SELECTOR_TITLE 변경됨, fallback 시도: {}", courseSlug)
+                courseLink.findElement(By.cssSelector("p[class*='mantine-']"))
+            }
             ((driver as JavascriptExecutor).executeScript("return arguments[0].textContent", titleEl) as? String)?.trim() ?: ""
         } catch (e: NoSuchElementException) {
-            log.debug("⚠️ [셀렉터 변경 감지] 제목 요소 없음. 셀렉터: {}, 강의: {}", SELECTOR_TITLE, courseSlug)
+            log.debug("⚠️ [셀렉터 변경 감지] 제목 요소 없음 (fallback 포함). 강의: {}", courseSlug)
             return null
         }
 
         // 강사 (JS textContent 사용)
+        // Mantine 해시 클래스가 변경된 경우 마지막 p[class*='mantine-']로 fallback
         val teacher = try {
-            val teacherEl = element.findElement(By.cssSelector(SELECTOR_TEACHER))
+            val teacherEl = try {
+                element.findElement(By.cssSelector(SELECTOR_TEACHER))
+            } catch (e: NoSuchElementException) {
+                log.debug("⚠️ [셀렉터 변경 감지] SELECTOR_TEACHER 변경됨, fallback 시도: {}", courseSlug)
+                element.findElements(By.cssSelector("p[class*='mantine-']")).lastOrNull()
+                    ?: throw e
+            }
             ((driver as JavascriptExecutor).executeScript("return arguments[0].textContent", teacherEl) as? String)?.trim() ?: "Unknown"
         } catch (e: NoSuchElementException) {
-            log.debug("⚠️ [셀렉터 변경 감지] 강사 요소 없음. 셀렉터: {}, 강의: {}", SELECTOR_TEACHER, courseSlug)
+            log.debug("⚠️ [셀렉터 변경 감지] 강사 요소 없음 (fallback 포함). 강의: {}", courseSlug)
             "Unknown"
         }
 
